@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bainesbricks.co.uk/sitemap.xml
