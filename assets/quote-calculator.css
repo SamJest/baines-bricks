@@ -1,0 +1,37 @@
+.estimate-panel {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.quote-hero .actions { margin-top: 24px; }
+#estimate, #quoteform { scroll-margin-top: 16px; }
+.estimate-intro h2 { margin: 8px 0 12px; }
+.estimate-form { margin-top: 24px; }
+.estimate-form fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
+.estimate-form .field { min-width: 0; }
+.estimate-result {
+  margin: 24px 0 16px;
+  padding: 20px;
+  border-left: 3px solid var(--gold);
+  background: var(--cream);
+  color: var(--navy);
+}
+.estimate-result h3 { font-size: 26px; margin: 10px 0; }
+.estimate-price { font-weight: 700; margin: 12px 0; }
+.estimate-panel .note { margin-top: 14px; }
+.estimate-panel .note a { text-decoration: underline; }
+.estimate-panel .btn { text-align: center; max-width: 100%; line-height: 1.4; }
+.estimate-panel [role="alert"] { color: var(--red); }
+.estimate-panel [role="alert"]:empty { margin: 0; }
+
+@media (max-width: 760px) {
+  .estimate-result { padding: 15px; }
+  .estimate-panel .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
