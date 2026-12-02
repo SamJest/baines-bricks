@@ -1,10 +1,12 @@
-/* Patrick must approve actual customer-facing labour rates and VAT treatment before enabling prices. */
+// Confirm VAT treatment with Patrick before publishing this configuration.
 window.BAINES_RATES = {
-  enabled: false,
-  vatLabel: '', // e.g. 'All estimates include VAT' or 'No VAT charged' ONLY if confirmed.
-  types: {
-    single: {low: null, high: null},
-    double: {low: null, high: null},
-    repoint: {low: null, high: null}
+  enabled: true,
+  vatLabel: 'I’ll confirm the VAT treatment when I quote.',
+  rates: {
+    'half-bond': 90,
+    'quarter-bond': 120,
+    blockwork: 30,
+    insulation: 8,
+    'tray-dpc': 3
   }
 };

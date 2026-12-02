@@ -4,19 +4,26 @@
   const quote = byId('quoteform');
   if (!estimator || !quote || !window.BainesCalculator) return;
 
+  const { calculate, types } = window.BainesCalculator;
+  const rates = window.BAINES_RATES || {};
   const type = byId('estimate-type');
+  const quantity = byId('estimate-quantity');
+  const quantityField = byId('estimate-quantity-field');
+  const quantityLabel = byId('estimate-quantity-label');
+  const rateNote = byId('estimate-rate');
+  const dimensionsField = byId('estimate-dimensions');
   const length = byId('estimate-length');
   const height = byId('estimate-height');
   const result = byId('estimate-result');
   const error = byId('estimate-error');
   const transferError = byId('estimate-transfer-error');
-  const area = byId('estimate-area');
+  const measurement = byId('estimate-measurement');
   const bricks = byId('estimate-bricks');
   const price = byId('estimate-price');
   const tax = byId('estimate-tax');
-  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 4 });
   const money = new Intl.NumberFormat('en-GB', {
-    style: 'currency', currency: 'GBP', maximumFractionDigits: 0
+    style: 'currency', currency: 'GBP', trailingZeroDisplay: 'stripIfInteger'
   });
   let lastResult;
   let lastTransfer;
@@ -28,38 +35,66 @@
     transferError.textContent = '';
   }
 
-  function priceRange(estimate) {
-    return money.format(estimate.low) + '–' + money.format(estimate.high);
+  function updateFields() {
+    const unit = types[type.value]?.unit;
+    quantityField.hidden = !unit;
+    quantity.disabled = !unit;
+    dimensionsField.hidden = Boolean(unit);
+    length.disabled = Boolean(unit);
+    height.disabled = Boolean(unit);
+    quantityLabel.textContent = unit === 'm' ? 'Tray DPC length (linear metres)' : 'Area (m²)';
+    const rate = rates.rates?.[type.value];
+    rateNote.textContent = unit && rates.enabled && rate
+      ? money.format(rate) + (unit === 'm' ? ' per linear metre' : ' per m²')
+      : '';
   }
 
   estimator.addEventListener('input', clearResult);
   estimator.addEventListener('change', clearResult);
-  estimator.addEventListener('reset', clearResult);
+  type.addEventListener('change', () => {
+    if (types[type.value]?.unit !== lastUnit) quantity.value = '';
+    updateFields();
+    lastUnit = types[type.value]?.unit;
+  });
+  estimator.addEventListener('reset', () => {
+    clearResult();
+    queueMicrotask(() => {
+      updateFields();
+      lastUnit = types[type.value]?.unit;
+    });
+  });
   estimator.addEventListener('submit', event => {
     event.preventDefault();
     clearResult();
-    const calculated = window.BainesCalculator.calculate({
-      type: type.value, length: length.value, height: height.value
-    }, window.BAINES_RATES);
+    const calculated = calculate({
+      type: type.value, quantity: quantity.value, length: length.value, height: height.value
+    }, rates);
 
     if (!calculated.ok) {
-      error.textContent = 'Enter a length from 0.1 to 100 metres and a height from 0.1 to 3 metres. For measurements outside those ranges, tell me about your project in the quote form.';
-      (length.validity.valid ? height : length).focus();
+      const errors = {
+        type: [type, 'Choose the work you would like me to estimate.'],
+        quantity: [quantity, 'Enter a measurement of 0.01 or more. For very large measurements, tell me about your project in the quote form.'],
+        length: [length, 'Enter a wall length from 0.1 to 100 metres.'],
+        height: [height, 'Enter a wall height from 0.1 to 3 metres.']
+      };
+      const [field, message] = errors[calculated.field];
+      error.textContent = message;
+      field.focus();
       return;
     }
 
     lastResult = calculated;
-    area.textContent = format.format(calculated.area) + ' m² of wall area';
-    bricks.textContent = calculated.bricks === null
-      ? 'Repointing area, measured on one face.'
-      : 'Approx. ' + format.format(calculated.bricks) + ' standard bricks before waste.';
+    const subject = calculated.dimensions ? 'wall area' : calculated.label;
+    measurement.textContent = format.format(calculated.quantity) + ' ' + calculated.unit + ' of ' + subject;
+    bricks.hidden = calculated.bricks === null;
+    bricks.textContent = calculated.bricks === null ? '' : 'Approx. ' + format.format(calculated.bricks) + ' standard bricks before waste.';
     price.textContent = calculated.price
-      ? 'Estimated labour ' + priceRange(calculated.price)
+      ? 'Estimated labour ' + money.format(calculated.price.total)
       : 'Send me these measurements for a free labour-only quote.';
     tax.textContent = calculated.price?.vatLabel || '';
-    tax.hidden = !calculated.price;
+    tax.hidden = !tax.textContent;
     result.hidden = false;
-    area.focus();
+    measurement.focus();
   });
 
   byId('estimate-use').addEventListener('click', () => {
@@ -67,11 +102,14 @@
 
     const { service, measure, details, name } = quote.elements;
     const estimate = lastResult;
-    const dimensions = estimate.length + ' m long × ' + estimate.height + ' m high (' + format.format(estimate.area) + ' m²)';
+    const size = format.format(estimate.quantity) + ' ' + estimate.unit;
+    const dimensions = estimate.dimensions
+      ? estimate.dimensions.length + ' m long × ' + estimate.dimensions.height + ' m high (' + size + ')'
+      : size;
     const summary = [
       'Calculator details: ' + estimate.label + '. ' + dimensions + '.',
       estimate.bricks === null ? '' : 'Approx. ' + estimate.bricks + ' bricks before waste.',
-      estimate.price ? 'Indicative labour estimate ' + priceRange(estimate.price) + ' (' + estimate.price.vatLabel + '). Labour price to be confirmed.' : 'Labour price to be confirmed.'
+      estimate.price ? 'Indicative labour estimate ' + money.format(estimate.price.total) + '. ' + (estimate.price.vatLabel || '') : 'Labour price to be confirmed.'
     ].filter(Boolean).join(' ');
 
     // Replace the previous estimate only if the customer has left its paragraph intact.
@@ -103,5 +141,7 @@
   });
 
   if (quote.elements.service.value === 'restoration') type.value = 'repoint';
+  let lastUnit = types[type.value]?.unit;
+  updateFields();
   byId('estimate-fields').disabled = false;
 })();
