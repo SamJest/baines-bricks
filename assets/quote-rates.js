@@ -1,7 +1,7 @@
 // Confirm VAT treatment with Patrick before publishing this configuration.
 window.BAINES_RATES = {
-  enabled: true,
-  vatLabel: 'I’ll confirm the VAT treatment when I quote.',
+  enabled: false,
+  vatLabel: '',
   rates: {
     'half-bond': 90,
     'quarter-bond': 120,
